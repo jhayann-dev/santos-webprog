@@ -1,103 +1,85 @@
+import { useParams } from 'react-router-dom';
 import Button from '../components/Button';
+import articles from '../assets/article-content.js';
 
-const ArticlePage = () => {
+function ArticlePage() {
+  const { name } = useParams();
+  const article = articles.find(article => article.name === name);
+
+  if (!article) {
+    return (
+      <div className="flex w-full flex-col gap-6">
+        <section className="border-y-2 border-zinc-900 bg-zinc-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <h1 className="text-3xl font-bold text-zinc-900">Article not found</h1>
+            <Button to="/articles" className="mt-6">
+              Back to Articles
+            </Button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="flex w-full flex-col gap-6">
-      
-      <section className="border-y-2 border-zinc-900 bg-zinc-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="flex flex-col items-center gap-6 lg:flex-row lg:items-stretch">
-          
-          <div className="flex flex-1 flex-col justify-center">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-zinc-500">
-              Blog & Tips
-            </p>
 
-            <h1 className="max-w-xl text-3xl font-bold leading-tight text-zinc-900 sm:text-4xl">
-              Insights on Web Design, UI/UX & Productivity
-            </h1>
+      <section className="border-y-2 border-zinc-900 bg-zinc-50 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+        <div className="w-full max-w-5xl text-left">
 
-            <p className="mt-4 max-w-lg text-sm leading-7 text-zinc-600 sm:text-base">
-              Short guides, tutorials, and notes from my projects and experiments in design.
-            </p>
-
-            <div className="mt-6">
-              <Button to="/">Back Home</Button>
-            </div>
+          <div className="mb-2">
+            <Button to="/articles">← Back to Articles</Button>
           </div>
 
-          <div className="flex flex-1">
-            <div className="w-full overflow-hidden rounded-3xl border-2 border-zinc-900">
-              <img
-                src="/assets/blog-hero.png"
-                alt="Blog Hero"
-                className="h-full w-full object-cover lg:h-100"
-              />
-            </div>
-          </div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.28em] text-zinc-500">
+            Article
+          </p>
+
+          <h1 className="text-3xl font-bold leading-snug text-zinc-900 sm:text-4xl">
+            {article.title}
+          </h1>
+
+          <p className="mt-1 text-sm text-zinc-500">
+            {article.name
+              .split('-')
+              .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+              .join(' ')}
+          </p>
 
         </div>
       </section>
 
       <section className="border-y-2 border-zinc-900 bg-zinc-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          
-          {[
-            {
-              title: 'Wireframe Layout Basics',
-              description: 'Tips for planning clean and structured web layouts.',
-              img: '/assets/article-1.png',
-            },
-            {
-              title: 'Designing Intuitive Interfaces',
-              description: 'Best practices for UI/UX design that delights users.',
-              img: '/assets/article-2.png',
-            },
-            {
-              title: 'Responsive Web Development',
-              description: 'Making websites that look great on all devices.',
-              img: '/assets/article-3.png',
-            },
-            {
-              title: 'Productivity in Design Workflow',
-              description: 'How to manage projects efficiently as a designer.',
-              img: '/assets/article-4.png',
-            },
-          ].map((article, i) => (
-            <article
-              key={i}
-              className="rounded-3xl border-2 border-zinc-900 bg-zinc-100 p-4"
-            >
-              
+        <div className="mx-auto max-w-3xl">
 
-              <div className="overflow-hidden rounded-[1.25rem] border-2 border-zinc-900">
-                <img
-                  src={article.img}
-                  alt={article.title}
-                  className="aspect-4/3 w-full object-cover"
-                />
-              </div>
+          <div className="mb-8 overflow-hidden rounded-[1.25rem] border-2 border-zinc-900 bg-zinc-200">
+            <img
+              src={article.image}
+              alt={article.title}
+              className="h-72 w-full object-cover"
+            />
+          </div>
 
-              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
-                Article {i + 1}
+          <div className="space-y-4 text-zinc-700">
+            {article.content.map((paragraph, index) => (
+              <p
+                key={index}
+                className="text-base leading-7 whitespace-pre-wrap"
+              >
+                {paragraph}
               </p>
+            ))}
+          </div>
 
-              <h3 className="mt-2 text-lg font-semibold text-zinc-900">
-                {article.title}
-              </h3>
-
-              <p className="mt-3 text-sm leading-6 text-zinc-600">
-                {article.description}
-              </p>
-
-              <Button className="mt-4">Read More</Button>
-            </article>
-          ))}
+          <div className="mt-8 border-t-2 border-zinc-900 pt-6">
+            <Button to="/articles">Back to Articles</Button>
+          </div>
 
         </div>
       </section>
 
     </div>
   );
-};
+}
 
 export default ArticlePage;
