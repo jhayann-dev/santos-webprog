@@ -17,7 +17,6 @@ const routes = [
       { path: '/articles', element: <ArticleListPage /> },
       { path: '/articles/:name', element: <ArticlePage /> },
 
-      // ✅ Catch-all route (THIS enables 404 page)
       { path: '*', element: <NotFoundPage /> }
     ],
   },
