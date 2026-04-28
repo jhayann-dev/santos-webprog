@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import Button from '../../components/Button';
 
 const inputClasses =
@@ -7,6 +8,21 @@ const inputClasses =
 const actionButtonClassName = 'w-full rounded-xl py-3 text-[11px] tracking-[0.2em]';
 
 const SignInPage = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      setError('');
+      navigate('/dashboard', { state: { email: email } });
+    } catch (err) {
+      setError('Login failed. Please try again.');
+    }
+  };
+
   return (
     <>
       <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl">
@@ -17,31 +33,43 @@ const SignInPage = () => {
         Access your account using the same monochrome wireframe language used across the site.
       </p>
 
-      <form className="mt-8 space-y-5">
+      <form onSubmit={handleLogin} className="mt-8 space-y-5">
         <div>
-          <label className="text-sm font-medium text-zinc-700">
+          <label htmlFor="signin-email" className="text-sm font-medium text-zinc-700">
             Email Address
           </label>
           <input
+            id="signin-email"
             type="email"
             placeholder="Placeholder"
+            autoComplete="email"
             className={inputClasses}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
 
         <div>
-          <label className="text-sm font-medium text-zinc-700">
+          <label htmlFor="signin-password" className="text-sm font-medium text-zinc-700">
             Password
           </label>
           <input
+            id="signin-password"
             type="password"
             placeholder="Placeholder"
+            autoComplete="current-password"
             className={inputClasses}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
           />
           <p className="mt-2 text-xs leading-5 text-zinc-500">
             It must be a combination of minimum 8 letters, numbers, and symbols.
           </p>
         </div>
+
+        {error && (
+          <p className="text-sm text-red-600">{error}</p>
+        )}
 
         <div className="flex items-center justify-between gap-4 text-sm">
           <label className="flex items-center gap-2 text-zinc-600">
@@ -60,7 +88,7 @@ const SignInPage = () => {
           </button>
         </div>
 
-        <Button type="button" variant="primary" className={actionButtonClassName}>
+        <Button type="submit" variant="primary" className={actionButtonClassName}>
           Log In
         </Button>
 

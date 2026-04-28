@@ -1,23 +1,4 @@
-<<<<<<< HEAD
-import React from "react";
-import "./App.css";
 
-function App() {
-  return (
-    <div className="App">
-      <header className="App-header">
-        <h1>Welcome to My React App!</h1>
-        <p>
-          Name: Jhay Ann Monique D. Santos <br />
-          Email: jhayannmonique24@gmail.com
-          <br />
-          Other Personal Info:{" "}
-          <a href="http://github.com/jhayann-dev/santos-webprog">Github Link</a>
-        </p>
-      </header>
-    </div>
-  );
-=======
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
 // HomePage Structure
@@ -30,6 +11,11 @@ import ArticleListPage from './pages/LandingPages/ArticleListPage';
 import AuthLayout from './layouts/AuthLayout';
 import SignInPage from './pages/AuthPages/SignInPage';
 import SignUpPage from './pages/AuthPages/SignUpPage';
+
+import DashLayout from './layouts/DashLayout';
+import DashboardPage from './pages/DashboardPages/DashboardPage';
+import ReportsPage from './pages/DashboardPages/ReportsPage';
+import UsersPage from './pages/DashboardPages/UsersPage';
 
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -72,13 +58,31 @@ const routes = [
       },
     ],
   },
+  {
+    path: "dashboard/",
+    element: <DashLayout />,
+    errorElement: <NotFoundPage />,
+    children: [
+      {
+        path: "",
+        element: <DashboardPage />,
+      },
+      {
+        path: "reports",
+        element: <ReportsPage />,
+      },
+      {
+        path: "users",
+        element: <UsersPage />,
+      }
+    ]
+  }
 ];
 
 const router = createBrowserRouter(routes);
 
 function App() {
   return <RouterProvider router={router} />;
->>>>>>> 6b71673 (Recovered project from new laptop)
 }
 
 export default App;
