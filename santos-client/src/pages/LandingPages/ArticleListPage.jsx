@@ -1,14 +1,35 @@
+import { useEffect, useState } from 'react';
+
 import Button from '../../components/Button.jsx';
 import ArticleList from '../../components/ArticleList.jsx';
-import articles from '../../data/article-content.js';
+
+import { fetchArticles } from '../../services/ArticleService';
 
 const ArticleListPage = () => {
+  const [articles, setArticles] = useState([]);
+
+  useEffect(() => {
+    loadArticles();
+  }, []);
+
+  const loadArticles = async () => {
+    try {
+      const { data } = await fetchArticles();
+
+      const activeArticles = data.articles.filter(
+        (article) => article.status
+      );
+
+      setArticles(activeArticles);
+    } catch (error) {
+      console.error('Error fetching articles:', error);
+    }
+  };
+
   return (
     <div className="flex w-full flex-col gap-6">
-      
       <section className="border-y-2 border-zinc-900 bg-zinc-50 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="flex flex-col items-center text-center">
-
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-zinc-500">
             Articles
           </p>
@@ -25,7 +46,6 @@ const ArticleListPage = () => {
           <div className="mt-6">
             <Button to="/">Back Home</Button>
           </div>
-
         </div>
       </section>
 
@@ -42,7 +62,6 @@ const ArticleListPage = () => {
 
         <ArticleList articles={articles} />
       </section>
-
     </div>
   );
 };

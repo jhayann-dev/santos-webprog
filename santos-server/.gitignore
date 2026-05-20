@@ -1,0 +1,5 @@
+santos-server/.env
+santos-server/node_modules
+
+santos-client/node_modules
+santos-client/.env

@@ -1,459 +1,398 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+
 import {
-  Alert,
   Box,
   Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  InputAdornment,
+  FormControl,
+  InputLabel,
   MenuItem,
-  Paper,
+  Modal,
+  Select,
   Stack,
   Switch,
   TextField,
   Typography,
-  useMediaQuery,
-} from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import { DataGrid } from '@mui/x-data-grid';
-import usersSeed from '../../data/users.json?raw';
+} from '@mui/material'
 
-const roles = ['admin', 'editor', 'viewer'];
-const genders = ['male', 'female', 'other'];
+import AddCircleIcon from '@mui/icons-material/AddCircle'
+import { DataGrid } from '@mui/x-data-grid'
 
-const blankForm = {
-  firstName: '',
-  lastName: '',
-  age: '',
-  gender: '',
-  contactNumber: '',
-  email: '',
-  role: 'editor',
-  username: '',
-  password: '',
-  address: '',
-  isActive: true,
-};
+import {
+  fetchUsers,
+  createUser,
+  updateUser,
+} from '../../services/UserService'
 
-const labelize = (value) =>
-  value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : '';
-
-const loadUsers = () => {
-  try {
-    return {
-      users: JSON.parse(usersSeed).map((user, index) => ({
-        id: Number(user.id) || index + 1,
-        firstName: String(user.firstName ?? '').trim(),
-        lastName: String(user.lastName ?? '').trim(),
-        age: String(user.age ?? '').trim(),
-        gender: genders.includes(String(user.gender ?? '').trim().toLowerCase())
-          ? String(user.gender ?? '').trim().toLowerCase()
-          : '',
-        contactNumber: String(user.contactNumber ?? '').trim(),
-        email: String(user.email ?? '').trim().toLowerCase(),
-        role: roles.includes(String(user.role ?? '').trim().toLowerCase())
-          ? String(user.role ?? '').trim().toLowerCase()
-          : 'editor',
-        username: String(user.username ?? '').trim().toLowerCase(),
-        password: String(user.password ?? ''),
-        address: String(user.address ?? '').trim(),
-        isActive: typeof user.isActive === 'boolean' ? user.isActive : true,
-      })),
-      error: '',
-    };
-  } catch {
-    return {
-      users: [],
-      error: 'Unable to read users from src/assets/users.json.',
-    };
-  }
-};
-
-const seed = loadUsers();
+const modalStyle = {
+  position: 'absolute',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  width: { xs: '95%', sm: 600, md: 700 },
+  maxHeight: '90vh',
+  overflowY: 'auto',
+  bgcolor: 'background.paper',
+  borderRadius: 2,
+  boxShadow: 24,
+  p: 4,
+}
 
 const UsersPage = () => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const [users, setUsers] = useState(seed.users);
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [genderFilter, setGenderFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [modal, setModal] = useState({ open: false, id: null });
-  const [form, setForm] = useState(blankForm);
-  const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate()
 
-  const filteredUsers = users.filter((user) => {
-    const value = search.toLowerCase();
+  const [open, setOpen] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editUserId, setEditUserId] = useState(null)
 
-    const matchesSearch =
-      user.firstName.toLowerCase().includes(value) ||
-      user.lastName.toLowerCase().includes(value) ||
-      user.email.toLowerCase().includes(value) ||
-      user.username.toLowerCase().includes(value);
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
 
-    const matchesRole = roleFilter ? user.role === roleFilter : true;
-    const matchesGender = genderFilter ? user.gender === genderFilter : true;
-    const matchesStatus =
-      statusFilter === ''
-        ? true
-        : statusFilter === 'active'
-        ? user.isActive
-        : !user.isActive;
+  const initialUserState = {
+    firstName: '',
+    lastName: '',
+    age: '',
+    gender: '',
+    contactNumber: '',
+    email: '',
+    username: '',
+    password: '',
+    address: '',
+    type: 'viewer',
+    isActive: true,
+  }
 
-    return matchesSearch && matchesRole && matchesGender && matchesStatus;
-  });
+  const [newUser, setNewUser] = useState(initialUserState)
 
-  const resetForm = () => {
-    setForm({ ...blankForm });
-    setErrors({});
-  };
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('user'))
 
-  const openModal = (user) => {
-    setModal({ open: true, id: user?.id ?? null });
-    setForm(user ? { ...blankForm, ...user } : { ...blankForm });
-    setErrors({});
-  };
-
-  const closeModal = () => {
-    setModal({ open: false, id: null });
-    setShowPassword(false);
-    resetForm();
-  };
-
-  const handleChange = ({ target: { name, value, checked, type } }) => {
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
-
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: '' }));
+    if (user?.type === 'editor') {
+      navigate('/dashboard')
     }
-  };
+  }, [navigate])
 
-  const validate = () => {
-    const nextErrors = {};
-    const email = form.email.trim().toLowerCase();
-    const username = form.username.trim();
+  const loadUsers = async () => {
+    try {
+      setLoading(true)
+      const { data } = await fetchUsers()
+      setUsers(data?.users ?? [])
+    } catch (error) {
+      console.error(error)
+      setUsers([])
+    } finally {
+      setLoading(false)
+    }
+  }
 
-    [
-      ['firstName', 'First name'],
-      ['lastName', 'Last name'],
-      ['age', 'Age'],
-      ['gender', 'Gender'],
-      ['contactNumber', 'Contact number'],
-      ['email', 'Email'],
-      ['role', 'Role'],
-      ['username', 'Username'],
-      ['password', 'Password'],
-      ['address', 'Address'],
-    ].forEach(([key, label]) => {
-      if (!String(form[key]).trim()) {
-        nextErrors[key] = `${label} is required.`;
+  useEffect(() => {
+    loadUsers()
+  }, [])
+
+  const handleOpen = () => {
+    setIsEditing(false)
+    setEditUserId(null)
+    setNewUser(initialUserState)
+    setOpen(true)
+  }
+
+  const handleClose = () => {
+    setOpen(false)
+    setIsEditing(false)
+    setEditUserId(null)
+  }
+
+  const handleEdit = (id) => {
+    const userToEdit = users.find((user) => user._id === id)
+
+    if (!userToEdit) return
+
+    setNewUser({ ...userToEdit, password: '' })
+    setEditUserId(id)
+    setIsEditing(true)
+    setOpen(true)
+  }
+
+  const handleSaveUser = async () => {
+    try {
+      console.log('Submitting:', newUser)
+
+      let response
+
+      if (isEditing) {
+        const updatedUser = { ...newUser }
+
+        if (!updatedUser.password) {
+          delete updatedUser.password
+        }
+
+        response = await updateUser(editUserId, updatedUser)
+      } else {
+        response = await createUser(newUser)
       }
-    });
 
-    if (!nextErrors.age && !/^[0-9]+$/.test(form.age)) {
-      nextErrors.age = 'Age must be numbers only.';
+      console.log('SUCCESS:', response.data)
+
+      await loadUsers()
+      handleClose()
+    } catch (error) {
+      console.log('ERROR:')
+      console.log(error.response?.data || error.message)
     }
+  }
 
-    if (!nextErrors.contactNumber && !/^[0-9]{11}$/.test(form.contactNumber)) {
-      nextErrors.contactNumber = 'Contact number must be exactly 11 digits.';
+  const handleToggleActive = async (id, isActive) => {
+    try {
+      await updateUser(id, { isActive: !isActive })
+      loadUsers()
+    } catch (error) {
+      console.error(error)
     }
+  }
 
-    if (!nextErrors.password && form.password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters.';
-    }
-
-    if (!nextErrors.username && /\s/.test(username)) {
-      nextErrors.username = 'Username must not contain spaces.';
-    }
-
-    if (!nextErrors.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextErrors.email = 'Enter a valid email address.';
-    }
-
-    if (
-      !nextErrors.email &&
-      users.some((user) => user.id !== modal.id && user.email === email)
-    ) {
-      nextErrors.email = 'Email address already exists.';
-    }
-
-    if (
-      !nextErrors.username &&
-      users.some((user) => user.id !== modal.id && user.username === username.toLowerCase())
-    ) {
-      nextErrors.username = 'Username already exists.';
-    }
-
-    return nextErrors;
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const nextErrors = validate();
-
-    if (Object.keys(nextErrors).length) {
-      setErrors(nextErrors);
-      return;
-    }
-
-    const nextUser = {
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      age: form.age.trim(),
-      gender: form.gender.trim().toLowerCase(),
-      contactNumber: form.contactNumber.trim(),
-      email: form.email.trim().toLowerCase(),
-      role: form.role.trim().toLowerCase(),
-      username: form.username.trim().toLowerCase(),
-      password: form.password,
-      address: form.address.trim(),
-      isActive: form.isActive,
-    };
-
-    setUsers((prev) =>
-      modal.id
-        ? prev.map((user) =>
-            user.id === modal.id ? { ...user, ...nextUser } : user
-          )
-        : [
-            ...prev,
-            {
-              id:
-                prev.reduce(
-                  (max, user) => Math.max(max, Number(user.id) || 0),
-                  0
-                ) + 1,
-              ...nextUser,
-            },
-          ]
-    );
-
-    closeModal();
-  };
-
-  const toggleStatus = (id) => {
-    setUsers((prev) =>
-      prev.map((user) =>
-        user.id === id ? { ...user, isActive: !user.isActive } : user
-      )
-    );
-  };
-
-  const fieldProps = (name, label, extra = {}) => ({
-    name,
-    label,
-    value: form[name],
-    onChange: handleChange,
-    error: Boolean(errors[name]),
-    helperText: errors[name],
-    fullWidth: true,
-    ...extra,
-  });
-
-  const columns = [
-    { field: 'id', headerName: 'ID', width: 80 },
+  const columns1 = [
     {
-      field: 'fullName',
-      headerName: 'Full Name',
+      field: 'name',
+      headerName: 'Name',
       flex: 1,
-      minWidth: 170,
       valueGetter: (_, row) =>
-        `${row.firstName} ${row.lastName}`.trim(),
+        `${row.firstName || ''} ${row.lastName || ''}`,
     },
-    { field: 'username', headerName: 'Username', minWidth: 150 },
-    { field: 'age', headerName: 'Age', width: 90 },
-    {
-      field: 'gender',
-      headerName: 'Gender',
-      minWidth: 110,
-      valueGetter: (_, row) => labelize(row.gender),
-    },
-    { field: 'contactNumber', headerName: 'Contact Number', minWidth: 160 },
-    { field: 'email', headerName: 'Email', flex: 1.1, minWidth: 220 },
-    {
-      field: 'role',
-      headerName: 'Role',
-      minWidth: 120,
-      valueGetter: (_, row) => labelize(row.role),
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      minWidth: 120,
-      sortable: false,
-      renderCell: ({ row }) => (
-        <Chip
-          size="small"
-          label={row.isActive ? 'Active' : 'Inactive'}
-          color={row.isActive ? 'success' : 'default'}
-          variant={row.isActive ? 'filled' : 'outlined'}
-        />
-      ),
-    },
+    { field: 'age', headerName: 'Age', flex: 1 },
+    { field: 'gender', headerName: 'Gender', flex: 1 },
+    { field: 'email', headerName: 'Email', flex: 1 },
+    { field: 'type', headerName: 'Type', flex: 1 },
+    { field: 'contactNumber', headerName: 'Contact', flex: 1 },
+    { field: 'username', headerName: 'Username', flex: 1 },
+    { field: 'address', headerName: 'Address', flex: 1 },
     {
       field: 'actions',
       headerName: 'Actions',
-      minWidth: 220,
+      flex: 1,
       sortable: false,
-      filterable: false,
-      renderCell: ({ row }) => (
-        <Stack direction="row" spacing={1} sx={{ py: 0.5 }}>
-          <Button size="small" variant="outlined" onClick={() => openModal(row)}>
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            variant="contained"
+            size="small"
+            onClick={() => handleEdit(params?.row?._id)}
+          >
             Edit
           </Button>
-          <Button
-            size="small"
-            variant="contained"
-            color={row.isActive ? 'warning' : 'success'}
-            onClick={() => toggleStatus(row.id)}
-          >
-            {row.isActive ? 'Disable' : 'Activate'}
-          </Button>
-        </Stack>
+
+          <Switch
+            checked={params?.row?.isActive ?? false}
+            onChange={() =>
+              handleToggleActive(params?.row?._id, params?.row?.isActive)
+            }
+          />
+        </Box>
       ),
     },
-  ];
+  ]
 
   return (
-    <Box sx={{ width: '100%', minWidth: 0 }}>
-      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-        <Typography variant="h4">Users</Typography>
-        <Button variant="contained" onClick={() => openModal()} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+    <>
+      <Stack
+        direction="row"
+        sx={{
+          mb: 5,
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <Typography variant="h4" fontWeight="bold">
+          Users
+        </Typography>
+
+        <Button
+          variant="contained"
+          startIcon={<AddCircleIcon />}
+          onClick={handleOpen}
+        >
           Add User
         </Button>
-      </Box>
-
-      <Stack spacing={2} sx={{ mb: 2 }}>
-        <TextField
-          placeholder="Search by name, email, or username..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          fullWidth
-        />
-
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField select label="Role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} fullWidth>
-            <MenuItem value="">All</MenuItem>
-            {roles.map((role) => (
-              <MenuItem key={role} value={role}>{labelize(role)}</MenuItem>
-            ))}
-          </TextField>
-
-          <TextField select label="Gender" value={genderFilter} onChange={(e) => setGenderFilter(e.target.value)} fullWidth>
-            <MenuItem value="">All</MenuItem>
-            {genders.map((gender) => (
-              <MenuItem key={gender} value={gender}>{labelize(gender)}</MenuItem>
-            ))}
-          </TextField>
-
-          <TextField select label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} fullWidth>
-            <MenuItem value="">All</MenuItem>
-            <MenuItem value="active">Active</MenuItem>
-            <MenuItem value="inactive">Inactive</MenuItem>
-          </TextField>
-        </Stack>
       </Stack>
 
-      {seed.error ? <Alert severity="error" sx={{ mb: 2 }}>{seed.error}</Alert> : null}
+      <Modal open={open} onClose={handleClose}>
+        <Box sx={modalStyle}>
+          <Typography variant="h5" fontWeight="bold">
+            {isEditing ? 'Edit User' : 'Add User'}
+          </Typography>
 
-      <Paper sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0, overflow: 'hidden' }}>
-        {users.length ? (
-          <Box sx={{ height: { xs: 460, sm: 520 }, width: '100%' }}>
-            <DataGrid
-              rows={filteredUsers}
-              columns={columns}
-              disableRowSelectionOnClick
-              pageSizeOptions={[5, 10]}
-              initialState={{ pagination: { paginationModel: { pageSize: 5, page: 0 } } }}
+          <Stack spacing={2} sx={{ mt: 3 }}>
+            <TextField
+              label="First Name"
+              variant="standard"
+              value={newUser.firstName}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  firstName: e.target.value,
+                })
+              }
             />
-          </Box>
-        ) : (
-          <Alert severity="info">No users found. Use Add User to create your first record.</Alert>
-        )}
-      </Paper>
 
-      <Dialog open={modal.open} onClose={closeModal} fullWidth fullScreen={isMobile} maxWidth="md">
-        <Box component="form" onSubmit={handleSubmit}>
-          <DialogTitle>{modal.id ? 'Edit User' : 'Add User'}</DialogTitle>
+            <TextField
+              label="Last Name"
+              variant="standard"
+              value={newUser.lastName}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  lastName: e.target.value,
+                })
+              }
+            />
 
-          <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
-            <Stack spacing={2} sx={{ pt: 1 }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField {...fieldProps('firstName', 'First Name')} />
-                <TextField {...fieldProps('lastName', 'Last Name')} />
-              </Stack>
+            <TextField
+              label="Age"
+              variant="standard"
+              value={newUser.age}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  age: e.target.value,
+                })
+              }
+            />
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField {...fieldProps('age', 'Age')} />
-                <TextField {...fieldProps('gender', 'Gender', { select: true })}>
-                  {genders.map((gender) => (
-                    <MenuItem key={gender} value={gender}>{labelize(gender)}</MenuItem>
-                  ))}
-                </TextField>
-              </Stack>
+            <FormControl variant="standard">
+              <InputLabel>Gender</InputLabel>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField {...fieldProps('contactNumber', 'Contact Number')} />
-                <TextField {...fieldProps('email', 'Email Address', { type: 'email' })} />
-              </Stack>
+              <Select
+                value={newUser.gender}
+                onChange={(e) =>
+                  setNewUser({
+                    ...newUser,
+                    gender: e.target.value,
+                  })
+                }
+              >
+                <MenuItem value="Male">Male</MenuItem>
+                <MenuItem value="Female">Female</MenuItem>
+              </Select>
+            </FormControl>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField {...fieldProps('role', 'Role', { select: true })}>
-                  {roles.map((role) => (
-                    <MenuItem key={role} value={role}>{labelize(role)}</MenuItem>
-                  ))}
-                </TextField>
-                <TextField {...fieldProps('username', 'Username')} />
-              </Stack>
+            <TextField
+              label="Mobile Number"
+              variant="standard"
+              value={newUser.contactNumber}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  contactNumber: e.target.value,
+                })
+              }
+            />
 
-              <TextField
-                {...fieldProps('password', 'Password', {
-                  type: showPassword ? 'text' : 'password',
-                  slotProps: {
-                    input: {
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton edge="end" onClick={() => setShowPassword((prev) => !prev)} onMouseDown={(event) => event.preventDefault()}>
-                            {showPassword ? <VisibilityOff /> : <Visibility />}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    },
-                  },
-                })}
-              />
+            <TextField
+              label="Address"
+              variant="standard"
+              value={newUser.address}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  address: e.target.value,
+                })
+              }
+            />
 
-              <TextField {...fieldProps('address', 'Address', { multiline: true, rows: 3 })} />
+            <TextField
+              label="Email"
+              variant="standard"
+              value={newUser.email}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  email: e.target.value,
+                })
+              }
+            />
 
-              <FormControlLabel
-                control={<Switch name="isActive" checked={form.isActive} onChange={handleChange} />}
-                label={form.isActive ? 'User status: Active' : 'User status: Inactive'}
-              />
+            <FormControl variant="standard">
+              <InputLabel>Type</InputLabel>
+
+              <Select
+                value={newUser.type}
+                onChange={(e) =>
+                  setNewUser({
+                    ...newUser,
+                    type: e.target.value,
+                  })
+                }
+              >
+                <MenuItem value="admin">Admin</MenuItem>
+                <MenuItem value="editor">Editor</MenuItem>
+                <MenuItem value="viewer">Viewer</MenuItem>
+              </Select>
+            </FormControl>
+
+            <TextField
+              label="Username"
+              variant="standard"
+              value={newUser.username}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  username: e.target.value,
+                })
+              }
+            />
+
+            <TextField
+              label="Password"
+              type="password"
+              variant="standard"
+              value={newUser.password}
+              onChange={(e) =>
+                setNewUser({
+                  ...newUser,
+                  password: e.target.value,
+                })
+              }
+            />
+
+            <Stack direction="row" spacing={2}>
+              <Button
+                fullWidth
+                variant="outlined"
+                onClick={handleClose}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                fullWidth
+                variant="contained"
+                onClick={handleSaveUser}
+              >
+                {isEditing ? 'Save Changes' : 'Add User'}
+              </Button>
             </Stack>
-          </DialogContent>
-
-          <DialogActions sx={{ px: 3, py: 2 }}>
-            <Button onClick={closeModal}>Cancel</Button>
-            <Button type="submit" variant="contained">
-              {modal.id ? 'Update User' : 'Save User'}
-            </Button>
-          </DialogActions>
+          </Stack>
         </Box>
-      </Dialog>
-    </Box>
-  );
-};
+      </Modal>
 
-export default UsersPage;
+      <Box sx={{ height: 500, width: '100%' }}>
+        <DataGrid
+          rows={users}
+          columns={columns1}
+          getRowId={(row) => row._id}
+          loading={loading}
+          pageSizeOptions={[10, 20, 50]}
+          initialState={{
+            pagination: {
+              paginationModel: {
+                pageSize: 10,
+              },
+            },
+          }}
+          disableRowSelectionOnClick
+        />
+      </Box>
+    </>
+  )
+}
+
+export default UsersPage
